@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HishabQR: Free QR Invoice & Memo Maker</title>
+<meta name="description" content="Free invoice and cash memo maker with QR code. Sell by kg, gram, litre, piece, dozen or hour. No login.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--c:#146356}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hind Siliguri",system-ui,sans-serif;background:#f3f5f4;color:#17211f}
+header,main,footer{max-width:1100px;margin:auto;padding:16px}
+header b{font-size:1.6rem;color:var(--c)}
+main{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+fieldset{border:0;background:#fff;border-radius:12px;margin:0 0 12px;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+legend{float:left;grid-column:1/-1;font-weight:600}
+input,select,button{font:inherit;padding:8px;border:1px solid #d5ddda;border-radius:8px;background:#fff;color:inherit;width:100%;min-width:0}
+button{background:var(--c);color:#fff;border:0;cursor:pointer}
+#items,.wide{grid-column:1/-1}
+.row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 40px;gap:6px;margin-bottom:6px}
+#paper{background:#fff;padding:24px;border-radius:12px;border-top:8px solid var(--c)}
+#paper h2{margin:0;color:var(--c)}
+table{width:100%;border-collapse:collapse;margin:14px 0}
+th,td{padding:6px 3px;border-bottom:1px solid #e3e9e7;text-align:right}
+th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere}
+.sum{display:flex;justify-content:space-between;gap:12px}
+#qr svg{width:120px;height:120px}
+#stamp{display:inline-block;border:2px solid;border-radius:6px;padding:0 10px;font-weight:600;color:var(--c)}
+#paper.slip{max-width:80mm;padding:10px;font-size:12px}
+#paper{border-top:0;padding:0 0 24px;overflow:hidden;box-shadow:0 10px 30px #0001}
+#paper>*{margin-left:24px;margin-right:24px}
+#paper .head{margin:0;padding:24px;background:var(--c);color:#fff;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#paper .head h2{color:#fff;font-size:1.6rem}
+.tag{font-size:1.4rem;font-weight:600}
+#paper table{width:calc(100% - 48px)}
+th{background:color-mix(in srgb,var(--c) 12%,#fff);padding:9px 6px}
+td{padding:9px 6px}
+tbody tr:nth-child(even){background:#f7f9f8}
+#pSum{background:color-mix(in srgb,var(--c) 8%,#fff);padding:12px 16px;border-radius:10px;min-width:190px}
+#stamp{transform:rotate(-5deg)}
+.thanks{text-align:center;border-top:1px dashed #bbb;padding-top:12px;margin-bottom:0}
+#paper.slip>*{margin-left:8px;margin-right:8px}
+#paper.slip .head{margin:0;padding:10px;background:#fff;color:#000;justify-content:center;text-align:center}
+#paper.slip .head h2{color:#000}
+#paper.slip table{width:calc(100% - 16px)}
+@media(max-width:800px){main{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr}}
+@media print{header,form,footer,.ad{display:none!important}body{background:#fff}main{display:block;padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><b>HishabQR</b><div>দোকান ও ছোট ব্যবসার ফ্রি QR মেমো। লগইন লাগে না।</div></header>
+<main>
+<form id="f">
+<fieldset><legend>দোকান</legend>
+<input id="shop" placeholder="দোকানের নাম"><input id="phone" placeholder="ফোন">
+<input id="addr" class="wide" placeholder="ঠিকানা"><input id="pay" class="wide" placeholder="bKash / Nagad / ব্যাংক তথ্য">
+</fieldset>
+<fieldset><legend>কাস্টমার</legend>
+<input id="cust" placeholder="নাম"><input id="cphone" placeholder="ফোন">
+<input id="no" placeholder="মেমো নম্বর"><input id="date" type="date">
+</fieldset>
+<fieldset><legend>পণ্য বা সেবা (দাম: প্রতি kg, L, পিস ইত্যাদি)</legend>
+<div id="items"></div><button type="button" id="add" class="wide">+ আরেকটি যোগ করুন</button>
+</fieldset>
+<fieldset><legend>হিসাব</legend>
+<label>ছাড় (৳)<input id="disc" type="number" min="0"></label><label>ডেলিভারি (৳)<input id="ship" type="number" min="0"></label>
+<label>VAT (%)<input id="vat" type="number" min="0"></label><label>আগের বাকি (৳)<input id="prev" type="number" min="0"></label>
+<label>জমা (৳)<input id="paid" type="number" min="0"></label><label>রং<input id="color" type="color" value="#146356"></label>
+<select id="size"><option value="">A4 ইনভয়েস</option><option value="slip">ছোট রসিদ (80mm)</option></select>
+<button type="button" id="print">PDF / প্রিন্ট</button>
+<button type="button" id="wa" class="wide">WhatsApp-এ পাঠান</button>
+</fieldset>
+</form>
+<article id="paper">
+<div class="head"><div><h2 id="pShop"></h2><div id="pInfo"></div></div><div class="tag">ক্যাশ মেমো</div></div>
+<p id="pMeta" style="white-space:pre-line"></p>
+<table><thead><tr><th>বিবরণ</th><th>পরিমাণ</th><th>দর</th><th>টাকা</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="sum"><div><div id="pSum" style="white-space:pre-line"></div><p><span id="stamp"></span></p><div id="pPay"></div></div><div id="qr"></div></div>
+<p class="thanks">ধন্যবাদ, আবার আসবেন</p>
+</article>
+</main>
+<!-- AdSense অনুমোদনের পর বিজ্ঞাপনের কোড এখানে -->
+<div class="ad"></div>
+<footer>
+<h3>কীভাবে ব্যবহার করবেন</h3><p>তথ্য লিখুন, একক বেছে নিন (যেমন সবজির জন্য kg বা g), তারপর PDF / প্রিন্ট চাপুন। gram ও ml-এর ক্ষেত্রে দর লিখবেন প্রতি kg ও প্রতি L হিসেবে।</p>
+<h3>Privacy</h3><p>আপনার লেখা মেমোর তথ্য আমাদের কোনো সার্ভারে যায় না। দোকানের তথ্য শুধু আপনার ব্রাউজারে সেভ থাকে। বিজ্ঞাপন চালু হলে Google-সহ তৃতীয় পক্ষ cookie ব্যবহার করতে পারে। যোগাযোগ: your@email.com</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), v=id=>$(id).value, n=id=>Number(v(id))||0;
+const U={"পিস":1,"kg":1,"g":.001,"মণ (40kg)":40,"L":1,"ml":.001,"ডজন":1,"হালি":1,"আঁটি":1,"প্যাকেট":1,"বস্তা":1,"বক্স":1,"মিটার":1,"গজ":1,"ফুট":1,"sq ft":1,"ঘণ্টা":1,"দিন":1,"সার্ভিস":1};
+const saved=["shop","phone","addr","pay","color"];
+try{saved.forEach(k=>{const x=localStorage.getItem(k);if(x)$(k).value=x})}catch(e){}
+$("date").valueAsDate=new Date();
+$("no").value="M-"+Date.now().toString().slice(-6);
+let text="";
+function add(){
+  const d=document.createElement("div");d.className="row";
+  d.innerHTML='<input placeholder="নাম"><input type="number" min="0" step="any" placeholder="পরিমাণ"><select>'+Object.keys(U).map(u=>`<option>${u}</option>`).join("")+'</select><input type="number" min="0" step="any" placeholder="দর"><button type="button" aria-label="মুছুন">×</button>';
+  d.querySelector("button").onclick=()=>{d.remove();draw()};
+  $("items").append(d);
+}
+function draw(){
+  let sub=0,list="";$("rows").textContent="";
+  document.querySelectorAll(".row").forEach(r=>{
+    const [name,q,u,p]=[...r.querySelectorAll("input,select")].map(e=>e.value);
+    if(!name&&!q&&!p)return;
+    const t=q*p*U[u];sub+=t;
+    const tr=$("rows").insertRow();
+    [name,q+" "+u,p,t.toFixed(2)].forEach(x=>tr.insertCell().textContent=x);
+    list+=`${name} ${q} ${u} = ${t.toFixed(2)}\n`;
+  });
+  const after=Math.max(0,sub-n("disc")), vat=after*n("vat")/100;
+  const total=after+vat+n("ship")+n("prev"), due=total-n("paid");
+  $("pShop").textContent=v("shop")||"আপনার দোকান";
+  $("pInfo").textContent=[v("addr"),v("phone")].filter(Boolean).join(", ");
+  $("pMeta").textContent=`মেমো: ${v("no")}\nতারিখ: ${v("date")}\nক্রেতা: ${v("cust")} ${v("cphone")}`;
+  const lines=[["পণ্যের দাম",sub],["ছাড়",n("disc")],["VAT",vat],["ডেলিভারি",n("ship")],["আগের বাকি",n("prev")],["মোট",total],["জমা",n("paid")],[due<0?"ফেরত":"বাকি",Math.abs(due)]];
+  $("pSum").textContent=lines.filter(([k,x])=>x||k=="মোট").map(([k,x])=>`${k}: ৳${x.toFixed(2)}`).join("\n");
+  $("stamp").textContent=total&&due<=0?"পরিশোধিত":"বাকি আছে";
+  $("pPay").textContent=v("pay");
+  document.documentElement.style.setProperty("--c",v("color"));
+  $("paper").className=v("size");
+  const short=`${v("shop")}\nমেমো: ${v("no")} (${v("date")})\nমোট: ৳${total.toFixed(2)}\nবাকি: ৳${Math.max(0,due).toFixed(2)}\n${v("pay")}`;
+  text=short+"\n\n"+list;
+  qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];
+  try{const q=qrcode(0,"M");q.addData(short);q.make();$("qr").innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true})}catch(e){$("qr").textContent="QR-এর জন্য লেখা ছোট করুন"}
+  try{saved.forEach(k=>localStorage.setItem(k,v(k)))}catch(e){}
+}
+$("f").addEventListener("input",draw);
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("add").onclick=add;
+$("print").onclick=()=>print();
+$("wa").onclick=()=>open("https://wa.me/?text="+encodeURIComponent(text));
+add();draw();
+</script>
+</body>
+</html>
